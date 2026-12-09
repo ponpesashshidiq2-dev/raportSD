@@ -17,7 +17,7 @@ function daftar_mapel(): array
         ['nama' => 'Matematika', 'muatan' => 'nasional'],
         ['nama' => 'Ilmu Pengetahuan Alam dan Sosial', 'muatan' => 'nasional'],
         ['nama' => 'Seni Rupa', 'muatan' => 'nasional'],
-        ['nama' => 'Pendidikan Jasmani dan Olahraga', 'muatan' => 'nasional'],
+        ['nama' => 'Pendidikan Jasmani, Olahraga, dan Kesehatan', 'muatan' => 'nasional'],
         ['nama' => 'Bahasa Jawa', 'muatan' => 'lokal'],
         ['nama' => 'Bahasa Inggris', 'muatan' => 'lokal'],
         ['nama' => 'Batik', 'muatan' => 'lokal'],
@@ -192,7 +192,7 @@ function daftar_cp(): array
             'B' => 'Membuat karya seni rupa dua dan tiga dimensi serta mengapresiasi karya seni.',
             'C' => 'Menciptakan karya seni rupa bertema dan menganalisis gaya seni rupa.',
         ],
-        'Pendidikan Jasmani dan Olahraga' => [
+        'Pendidikan Jasmani, Olahraga, dan Kesehatan' => [
             'A' => 'Melakukan gerak dasar, permainan sederhana, dan kebiasaan hidup sehat.',
             'B' => 'Mempraktikkan variasi gerak, permainan bola, dan kebugaran jasmani.',
             'C' => 'Menganalisis teknik olahraga, aturan permainan, dan menjaga kebugaran jasmani.',
@@ -288,7 +288,7 @@ function daftar_tp(): array
             'B' => ['Menggambar dengan komposisi yang seimbang', 'Membuat karya kerajinan tiga dimensi', 'Menjelaskan karya seni daerah'],
             'C' => ['Membuat karya dengan tema lingkungan', 'Menerapkan teknik gambar atau media baru', 'Menganalisis aliran seni rupa'],
         ],
-        'Pendidikan Jasmani dan Olahraga' => [
+        'Pendidikan Jasmani, Olahraga, dan Kesehatan' => [
             'A' => ['Mempraktikkan gerak lokomotor dan nonlokomotor', 'Bermain permainan kecil beregu', 'Menunjukkan kebiasaan hidup sehat'],
             'B' => ['Mempraktikkan keterampilan manipulatif bola', 'Bermain permainan bola besar sederhana', 'Menilai kebugaran jasmani dasar'],
             'C' => ['Mempraktikkan teknik olahraga pilihan', 'Menjelaskan aturan dan strategi permainan', 'Menyusun program latihan kebugaran'],

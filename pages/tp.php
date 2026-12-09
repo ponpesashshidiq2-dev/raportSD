@@ -5,7 +5,7 @@ $mapelId = (int) ($_GET['mapel'] ?? 0);
 $kelasSel = in_array($_GET['kelas'] ?? '', ['1', '2', '3', '4', '5', '6'], true) ? (int) $_GET['kelas'] : (int) $c['kelas'];
 $semSel = in_array($_GET['sem'] ?? '', ['1', '2'], true) ? (int) $_GET['sem'] : (int) $c['semester'];
 $faseSel = fase_of($kelasSel);
-$semuaMapel = all('SELECT * FROM mapel ORDER BY muatan, urutan, nama');
+$semuaMapel = all('SELECT * FROM mapel ORDER BY ' . urutan_muatan_sql() . ', urutan, nama');
 if ($mapelId <= 0 && $semuaMapel) {
     $mapelId = (int) $semuaMapel[0]['id'];
 }

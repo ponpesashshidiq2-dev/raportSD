@@ -74,7 +74,7 @@ $edit = null;
 if (!empty($_GET['edit'])) {
     $edit = one('SELECT * FROM mapel WHERE id=?', [(int) $_GET['edit']]);
 }
-$semuaMapel = all('SELECT * FROM mapel ORDER BY muatan, urutan, nama');
+$semuaMapel = all('SELECT * FROM mapel ORDER BY ' . urutan_muatan_sql() . ', urutan, nama');
 $mapelKelas = mapel_kelas($c['kelas']);
 $muatanLabel = ['agama' => 'Muatan Agama', 'nasional' => 'Muatan Nasional', 'lokal' => 'Muatan Lokal'];
 

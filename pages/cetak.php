@@ -129,7 +129,13 @@ foreach (all('SELECT ekstra_id, deskripsi FROM ekstra_deskripsi WHERE ta=? AND s
       </tr>
     </thead>
     <tbody>
-    <?php foreach ($mapelList as $m): $no++;
+    <?php $muatanLabel = ['agama' => 'Kelompok Muatan Agama', 'nasional' => 'Kelompok Muatan Nasional', 'lokal' => 'Kelompok Muatan Lokal'];
+    $muatanTerakhir = null;
+    foreach ($mapelList as $m): ?>
+    <?php if (($m['muatan'] ?? '') !== $muatanTerakhir):
+        $muatanTerakhir = $m['muatan'] ?? ''; ?>
+      <tr class="rp-group"><td colspan="4"><?= e($muatanLabel[$muatanTerakhir] ?? 'Kelompok Muatan ' . ucfirst($muatanTerakhir)) ?></td></tr>
+    <?php endif; $no++;
         $na = nilai_akhir($sid, (int) $m['id'], $c['ta'], $c['semester']);
         $cap = capaian_kompetensi($sid, (int) $m['id'], $c['ta'], $c['semester'], $c['fase'], $s['nama']); ?>
       <tr>

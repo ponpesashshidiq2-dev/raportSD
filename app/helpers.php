@@ -33,6 +33,7 @@ function db(): PDO
         migrate_profil_tambahan($pdo);
         migrate_tanggal_context($pdo);
         migrate_kelas_nama($pdo);
+        migrate_nama_mapel_pjok($pdo);
     }
     return $pdo;
 }
@@ -623,12 +624,17 @@ function format_nilai(float $n): string
     return (string) (floor($n) == $n ? (int) $n : round($n, 1));
 }
 
+function urutan_muatan_sql(string $kolom = 'muatan'): string
+{
+    return "CASE $kolom WHEN 'agama' THEN 1 WHEN 'nasional' THEN 2 WHEN 'lokal' THEN 3 ELSE 4 END";
+}
+
 function mapel_raport(int $kelas): array
 {
     return all(
         'SELECT * FROM mapel WHERE aktif=1 AND kkm IS NOT NULL AND kkm<>""'
         . ' AND ? BETWEEN kelas_min AND kelas_max'
-        . ' ORDER BY muatan, urutan, nama',
+        . ' ORDER BY ' . urutan_muatan_sql() . ', urutan, nama',
         [$kelas]
     );
 }
@@ -637,7 +643,7 @@ function mapel_kelas(int $kelas): array
 {
     return all(
         'SELECT * FROM mapel WHERE aktif=1 AND ? BETWEEN kelas_min AND kelas_max'
-        . ' ORDER BY muatan, urutan, nama',
+        . ' ORDER BY ' . urutan_muatan_sql() . ', urutan, nama',
         [$kelas]
     );
 }

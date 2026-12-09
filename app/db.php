@@ -879,3 +879,12 @@ function migrate_user_scope(PDO $pdo): void
         throw $e;
     }
 }
+
+function migrate_nama_mapel_pjok(PDO $pdo): void
+{
+    if (!table_exists($pdo, 'mapel')) {
+        return;
+    }
+    $pdo->exec("UPDATE mapel SET nama='Pendidikan Jasmani, Olahraga, dan Kesehatan'
+        WHERE nama='Pendidikan Jasmani dan Olahraga'");
+}

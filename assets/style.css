@@ -174,6 +174,7 @@ table.rp-tbl td.no,table.rp-tbl td.nilai{text-align:center;white-space:nowrap}
 table.rp-tbl td.nilai{font-weight:800;width:78px}
 table.rp-tbl td.mapel{font-weight:600}
 table.rp-tbl td.capai{font-size:12.5px}
+table.rp-tbl tr.rp-group td{background:#e2e8f0;font-weight:800;text-align:center;font-size:12.5px;letter-spacing:.3px}
 .rp-section-title{font-weight:800;font-size:13.5px;margin:14px 0 6px;text-transform:uppercase}
 .rp-kehadiran{width:100%;max-width:430px;border-collapse:collapse;font-size:13px}
 .rp-kehadiran th,.rp-kehadiran td{border:1px solid #000;padding:6px 8px;text-align:center}
@@ -196,6 +197,7 @@ table.rp-tbl td.capai{font-size:12.5px}
   .rp-ident,.rp-tbl tr,.rp-tbl td,.rp-hadir tr,.rp-box,.rp-dua,.rp-kok-desk,.rp-tanggapan,
   .rp-keputusan,.rp-keputusan-box,.rp-ttd,.rp-kehadiran,.sp-cover,.sp-bawah{page-break-inside:avoid;break-inside:avoid}
   .rp-tbl thead,.rp-kehadiran thead{display:table-header-group}
+  .rp-tbl tr.rp-group{break-after:avoid;page-break-after:avoid}
   .rp-section-title,.rp-title,.rp-sub{page-break-after:avoid;break-after:avoid}
   a{color:#000;text-decoration:none}
   .table-wrap{overflow:visible!important;max-height:none!important;border:none;box-shadow:none;background:#fff}
