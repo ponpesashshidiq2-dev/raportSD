@@ -533,13 +533,15 @@ if (isset($_GET['act']) && $_GET['act'] === 'template' && user()) {
         [5 => 'L,P', 6 => '01,02,03,04,05,06,07,08']);
 }
 
+$urutSiswa = "(CASE WHEN TRIM(COALESCE(asal_sekolah, '')) = '' THEN 0 ELSE 1 END), kelas, nama";
+
 if (isset($_GET['act']) && $_GET['act'] === 'export' && user()) {
     $h0 = ['No', 'Nama Siswa', 'NISN/NIS', '', 'Tempat, Tanggal Lahir', 'Jenis Kelamin', 'Kode Agama', 'Agama', 'Pendidikan Sebelumnya', 'Alamat Peserta Didik', 'Nama Orang Tua', '', 'Pekerjaan Orang Tua', '', 'Alamat Orang Tua', '', '', '', '', 'Wali Peserta Didik', '', '', 'Kelas'];
     $h1 = ['', '', 'NISN', 'NIS', '', '', '', '', '', '', 'Ayah', 'Ibu', 'Ayah', 'Ibu', 'Jalan / Kampung / RT / RW', 'Kelurahan', 'Kecamatan', 'Kota/Kabupaten', 'Provinsi', 'Nama', 'Pekerjaan', 'Alamat', ''];
     $out = [$h0, $h1];
     $sqlExp = 'SELECT * FROM siswa WHERE 1=1' . scope_user();
     $argsExp = [];
-    $sqlExp .= ' ORDER BY kelas, nama';
+    $sqlExp .= ' ORDER BY ' . $urutSiswa;
     $no = 0;
     foreach (all($sqlExp, $argsExp) as $s) {
         $no++;
@@ -573,9 +575,9 @@ if (in_array($filterStatus, ['aktif', 'pindah', 'lulus'], true)) {
     $sql .= ' AND status=?';
     $args[] = $filterStatus;
 }
-$sql .= ' ORDER BY kelas, nama';
+$sql .= ' ORDER BY ' . $urutSiswa;
 $siswas = all($sql, $args);
-$siswaAktif = all("SELECT id, nama, kelas FROM siswa WHERE status='aktif'" . scope_user() . " ORDER BY kelas, nama");
+$siswaAktif = all("SELECT id, nama, kelas FROM siswa WHERE status='aktif'" . scope_user() . ' ORDER BY ' . $urutSiswa);
 $edit = null;
 if (!empty($_GET['edit'])) {
     $edit = one('SELECT * FROM siswa WHERE id=?' . scope_user(), [(int) $_GET['edit']]);
