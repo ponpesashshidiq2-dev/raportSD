@@ -739,6 +739,7 @@ page_head('Data Siswa', 'Kelola data peserta didik — seluruh siswa akun ini ta
     <input type="hidden" name="aksi" value="terima_pindahan">
     <h3>Terima Siswa Pindahan</h3>
     <div class="form-row">
+      <div class="field" style="grid-column:1/-1"><label>Nama Siswa</label><input type="text" name="nama" required></div>
       <div class="field"><label>NIS</label><input type="text" name="nis"></div>
       <div class="field"><label>NISN</label><input type="text" name="nisn"></div>
       <div class="field">
@@ -770,7 +771,6 @@ page_head('Data Siswa', 'Kelola data peserta didik — seluruh siswa akun ini ta
         </select>
       </div>
       <div class="field"><label>Rombel</label><input type="text" name="rombel" placeholder="otomatis: Kelas tujuan"></div>
-      <div class="field" style="grid-column:1/-1"><label>Nama Siswa</label><input type="text" name="nama" required></div>
     </div>
     <button class="btn" type="submit">Terima Siswa Pindahan</button>
     <span class="hint">Siswa pindahan <b>dari SD lain</b> langsung terdaftar Aktif pada kelas pilihan — <b>data kelas sebelumnya tidak ada</b> (memang belum pernah ada di sistem ini) sehingga penilaian dimulai dari kelas tersebut. Isi Pendidikan Sebelumnya dengan jenjang terakhir yang ditempuh, mis. <b>SD Kelas 2</b> bila masuk Kelas 3.</span>
