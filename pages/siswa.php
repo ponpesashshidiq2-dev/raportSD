@@ -533,7 +533,7 @@ if (isset($_GET['act']) && $_GET['act'] === 'template' && user()) {
         [5 => 'L,P', 6 => '01,02,03,04,05,06,07,08']);
 }
 
-$urutSiswa = "(CASE WHEN TRIM(COALESCE(asal_sekolah, '')) = '' THEN 0 ELSE 1 END), kelas, nama";
+$urutSiswa = urut_siswa();
 
 if (isset($_GET['act']) && $_GET['act'] === 'export' && user()) {
     $h0 = ['No', 'Nama Siswa', 'NISN/NIS', '', 'Tempat, Tanggal Lahir', 'Jenis Kelamin', 'Kode Agama', 'Agama', 'Pendidikan Sebelumnya', 'Alamat Peserta Didik', 'Nama Orang Tua', '', 'Pekerjaan Orang Tua', '', 'Alamat Orang Tua', '', '', '', '', 'Wali Peserta Didik', '', '', 'Kelas'];

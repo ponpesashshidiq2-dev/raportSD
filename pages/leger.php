@@ -1,7 +1,7 @@
 <?php
 $c = ctx();
 $kaKunci = kelas_angkatan();
-$siswas = all("SELECT id, nama, nis, kelas FROM siswa WHERE " . scope_status((int) $c['kelas']) . scope_user() . " ORDER BY kelas, nama");
+$siswas = all("SELECT id, nama, nis, kelas FROM siswa WHERE " . scope_status((int) $c['kelas']) . scope_user() . " ORDER BY " . urut_siswa());
 $mapelList = mapel_kelas($c['kelas']);
 
 $nilaiMap = [];

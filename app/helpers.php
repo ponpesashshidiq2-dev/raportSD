@@ -190,6 +190,11 @@ function scope_status(int $kelas): string
     return "status='aktif'";
 }
 
+function urut_siswa(): string
+{
+    return "(CASE WHEN TRIM(COALESCE(asal_sekolah, '')) = '' THEN 0 ELSE 1 END), kelas, nama";
+}
+
 function role_label(string $r): string
 {
     return ['admin' => 'Administrator', 'wali' => 'Wali Kelas', 'kepsek' => 'Kepala Sekolah'][$r] ?? $r;
