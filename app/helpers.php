@@ -572,8 +572,13 @@ function nilai_sebelumnya(int $siswa, int $mapel, string $ta, int $sem, ?int $ke
         return null;
     }
     krsort($kunci);
-    [$pta, $psem] = reset($kunci);
-    return nilai_akhir($siswa, $mapel, $pta, $psem, $kelas);
+    foreach ($kunci as [$pta, $psem]) {
+        $v = nilai_akhir($siswa, $mapel, $pta, $psem, $kelas);
+        if ($v !== null) {
+            return $v;
+        }
+    }
+    return null;
 }
 
 function cp_pilih(array $rows): ?array
@@ -635,6 +640,28 @@ function capaian_kompetensi(int $siswa, int $mapel, string $ta, int $sem, string
 function format_nilai(float $n): string
 {
     return (string) (floor($n) == $n ? (int) $n : round($n, 1));
+}
+
+function format_nilai_raport(float $n): string
+{
+    return (string) (int) round($n);
+}
+
+function trend_naik_turun(?float $na, ?float $prev): string
+{
+    if ($na === null) {
+        return '';
+    }
+    if ($prev === null) {
+        return '<div class="trend-new">baru</div>';
+    }
+    if ($na < $prev) {
+        return '<div class="trend-down">&darr;' . format_nilai($prev) . '</div>';
+    }
+    if ($na > $prev) {
+        return '<div class="trend-up">&uarr;' . format_nilai($prev) . '</div>';
+    }
+    return '<div class="trend-new">=' . format_nilai($prev) . '</div>';
 }
 
 function urutan_muatan_sql(string $kolom = 'muatan'): string

@@ -141,7 +141,7 @@ foreach (all('SELECT ekstra_id, deskripsi FROM ekstra_deskripsi WHERE ta=? AND s
       <tr>
         <td class="no"><?= $no ?></td>
         <td class="mapel"><?= e($m['nama']) ?></td>
-        <td class="nilai"><?= $na !== null ? e(format_nilai($na)) : '-' ?></td>
+        <td class="nilai"><?= $na !== null ? e(format_nilai_raport($na)) : '-' ?></td>
         <td class="capai"><?= e($cap['tinggi']) ?><br><?= e($cap['rendah']) ?></td>
       </tr>
     <?php endforeach; ?>

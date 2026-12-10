@@ -124,7 +124,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             db()->commit();
             if (wants_json()) {
-                json_exit(['ok' => true, 'msg' => "Nilai sumatif tersimpan: $tersimpan sel."]);
+                $perSiswa = [];
+                foreach ($siswas as $s) {
+                    $sidK = (string) (int) $s['id'];
+                    $perSiswa[$sidK] = [
+                        'na' => nilai_akhir((int) $s['id'], $mapelId, $c['ta'], $c['semester']),
+                        'prev' => nilai_sebelumnya((int) $s['id'], $mapelId, $c['ta'], $c['semester']),
+                    ];
+                }
+                json_exit(['ok' => true, 'msg' => "Nilai sumatif tersimpan: $tersimpan sel.",
+                    'siswa' => $perSiswa, 'kkm' => kkm_mapel($mapelId)]);
             }
             flash_set('success', "Nilai sumatif tersimpan: $tersimpan sel.");
         } catch (Throwable $ex) {
@@ -192,6 +201,7 @@ echo context_bar();
       [$mapelId, $c['ta'], $c['semester']]) as $r) {
       $existing[$r['jenis_id'] . '_' . $r['siswa_id']] = $r['nilai'];
   }
+  $kkmTabel = kkm_mapel($mapelId);
   ?>
   <form method="post" action="index.php?page=nilai_sumatif"<?= can_edit() ? ' data-autosave' : '' ?>>
     <?= csrf_field() ?>
@@ -220,7 +230,7 @@ echo context_bar();
         <tbody>
         <?php $no = 0; foreach ($siswas as $s): $no++;
             $sl = 0; $cl = 0; $sa = 0; $ca = 0; ?>
-          <tr>
+          <tr data-sid="<?= (int) $s['id'] ?>">
             <td class="center" data-frozen="no" data-row-head="<?= $no - 1 ?>"><?= $no ?></td>
             <td class="name-cell" data-frozen="nama"><?= e($s['nama']) ?><div class="hint">Kelas <?= (int) $s['kelas'] ?> &middot; NISN <?= e($s['nisn']) ?></div></td>
             <?php $ci = -1; foreach ($jenisList as $j): $ci++;
@@ -242,15 +252,19 @@ echo context_bar();
             } elseif ($ca) {
                 $rata = $sa / $ca;
             }
-            $na = nilai_akhir((int) $s['id'], $mapelId, $c['ta'], $c['semester']); ?>
+            $na = nilai_akhir((int) $s['id'], $mapelId, $c['ta'], $c['semester']);
+            $prev = nilai_sebelumnya((int) $s['id'], $mapelId, $c['ta'], $c['semester']);
+            $turun = $prev !== null && $na !== null && $na < $prev; ?>
             <td class="center" data-avg><b><?= $rata !== null ? format_nilai($rata) : '-' ?></b></td>
-            <td class="center"><b class="<?= $na !== null && $na < (kkm_mapel($mapelId) ?? 0) ? 'nilai-red' : '' ?>"><?= $na !== null ? format_nilai($na) : '-' ?></b></td>
+            <td class="center<?= $turun ? ' naik' : '' ?>" data-na="<?= (int) $s['id'] ?>">
+              <b class="<?= $na !== null && $kkmTabel !== null && $na < $kkmTabel ? 'nilai-red' : '' ?>"><?= $na !== null ? format_nilai($na) : '-' ?></b><?= trend_naik_turun($na, $prev) ?>
+            </td>
           </tr>
         <?php endforeach; ?>
         </tbody>
       </table>
     </div>
-    <div class="hint mt">Rata Sumatif = rata-rata Lingkup Materi dan rata-rata Asesmen Akhir Semester. Nilai Akhir raport = rata-rata nilai sumatif (terupdate setelah tersimpan otomatis). Mode Spreadsheet: panah/Tab pindah sel, klik header untuk pilih kolom/baris, salin-tempel dari Excel didukung. Nilai tersimpan otomatis saat berpindah kolom.</div>
+    <div class="hint mt">Rata Sumatif = rata-rata Lingkup Materi dan rata-rata Asesmen Akhir Semester. Nilai Akhir raport = rata-rata nilai sumatif, <b>langsung berubah saat nilai diinput</b> dan menampilkan panah <span class="trend-up">&uarr;</span>/<span class="trend-down">&darr;</span> sebagai monitoring naik turun dibanding nilai semester sebelumnya. Mode Spreadsheet: panah/Tab pindah sel, klik header untuk pilih kolom/baris, salin-tempel dari Excel didukung. Nilai tersimpan otomatis saat berpindah kolom.</div>
   </form>
 <?php endif; ?>
 <?php endif; ?>
