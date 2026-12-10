@@ -52,6 +52,7 @@ function render_layout(string $content, string $title, string $page): string
 {
     $u = user();
     $p = profil();
+    $c = ctx();
     $items = menu_items();
     $flashes = flash_pop();
     $logoFile = basename(trim((string) ($p['logo'] ?? '')));
@@ -93,20 +94,20 @@ function render_layout(string $content, string $title, string $page): string
         <header class="topbar">
           <button class="btn-icon" id="toggleSidebar" type="button" aria-label="Menu">&#9776;</button>
           <div class="topbar-title"><?= e($title) ?></div>
-          <form class="class-switch" method="post" action="index.php?page=<?= e($page) ?>" title="Ganti kelas & semester konteks — seluruh data tetap tersimpan">
+          <form class="class-switch" method="post" action="index.php?page=<?= e($page) ?>" title="Ganti kelas & semester konteks Anda — pilihan tersimpan per pengguna, tidak memengaruhi pengguna lain">
             <?= csrf_field() ?>
             <input type="hidden" name="aksi" value="switch_kelas">
             <input type="hidden" name="kembali" value="<?= e($page) ?>">
             <label for="kelasSwitch">Kelas</label>
             <select id="kelasSwitch" name="kelas" onchange="this.form.submit()">
               <?php for ($k = 1; $k <= 6; $k++): ?>
-                <option value="<?= $k ?>"<?= (int) $p['kelas_aktif'] === $k ? ' selected' : '' ?>><?= $k ?></option>
+                <option value="<?= $k ?>"<?= (int) $c['kelas'] === $k ? ' selected' : '' ?>><?= $k ?></option>
               <?php endfor; ?>
             </select>
             <label for="semSwitch" style="margin:0 0 0 8px">Semester</label>
             <select id="semSwitch" name="semester" onchange="this.form.submit()">
-              <option value="1"<?= (int) $p['semester'] === 1 ? ' selected' : '' ?>>1</option>
-              <option value="2"<?= (int) $p['semester'] === 2 ? ' selected' : '' ?>>2</option>
+              <option value="1"<?= (int) $c['semester'] === 1 ? ' selected' : '' ?>>1</option>
+              <option value="2"<?= (int) $c['semester'] === 2 ? ' selected' : '' ?>>2</option>
             </select>
           </form>
           <div class="topbar-user">
@@ -120,7 +121,7 @@ function render_layout(string $content, string $title, string $page): string
           <?php endforeach; ?>
           <?= $content ?>
         </div>
-        <footer class="footer">© <?= date('Y') ?> <?= e(APP_NAME) ?> &middot; Semester <?= (int) $p['semester'] ?> &middot; Tahun Ajaran <?= e(ta_oto($p)) ?> &middot; Kelas <?= (int) $p['kelas_aktif'] ?> (<?= e($p['fase']) ?>)</footer>
+        <footer class="footer">© <?= date('Y') ?> <?= e(APP_NAME) ?> &middot; Semester <?= (int) $c['semester'] ?> &middot; Tahun Ajaran <?= e($c['ta']) ?> &middot; Kelas <?= (int) $c['kelas'] ?> (<?= e($c['fase']) ?>)</footer>
       </div>
     </div>
     <script src="assets/app.js"></script>

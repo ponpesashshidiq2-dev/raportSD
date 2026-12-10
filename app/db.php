@@ -11,6 +11,8 @@ CREATE TABLE users (
   role TEXT NOT NULL DEFAULT 'wali',
   aktif INTEGER NOT NULL DEFAULT 1,
   angkatan INTEGER NOT NULL DEFAULT 0,
+  ctx_kelas INTEGER NOT NULL DEFAULT 0,
+  ctx_semester INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
 );
 CREATE TABLE profil (
@@ -348,6 +350,12 @@ function migrate_users(PDO $pdo): void
     $cols = $pdo->query('PRAGMA table_info(users)')->fetchAll(PDO::FETCH_ASSOC);
     if ($cols && !array_filter($cols, fn($c) => ($c['name'] ?? '') === 'angkatan')) {
         $pdo->exec('ALTER TABLE users ADD COLUMN angkatan INTEGER NOT NULL DEFAULT 0');
+    }
+    $names = array_map(fn($c) => $c['name'], $cols ?: []);
+    foreach (['ctx_kelas', 'ctx_semester'] as $c) {
+        if ($cols && !in_array($c, $names, true)) {
+            $pdo->exec("ALTER TABLE users ADD COLUMN $c INTEGER NOT NULL DEFAULT 0");
+        }
     }
 }
 

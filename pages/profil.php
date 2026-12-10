@@ -25,15 +25,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
             }
         }
-        $c = ctx();
         $tglR = trim($_POST['tanggal_rapor'] ?? '');
         $tglB = trim($_POST['tanggal_biodata'] ?? '');
         $tglR = preg_match('/^\d{4}-\d{2}-\d{2}$/', $tglR) ? $tglR : '';
         $tglB = preg_match('/^\d{4}-\d{2}-\d{2}$/', $tglB) ? $tglB : '';
-        $lamaR = tanggal_rapor_ctx((int) $c['kelas'], (int) $c['semester']);
-        $lamaB = tanggal_biodata_ctx((int) $c['kelas'], (int) $c['semester']);
+        $lamaR = tanggal_rapor_ctx((int) $p['kelas_aktif'], (int) $p['semester']);
+        $lamaB = tanggal_biodata_ctx((int) $p['kelas_aktif'], (int) $p['semester']);
         update_row('profil', $konteks, 'id=?', [1]);
-        $nMutasi = (int) $c['kelas'] !== (int) $konteks['kelas_aktif'] ? mutasi_kelas_siswa((int) $konteks['kelas_aktif']) : 0;
+        if ((int) $konteks['kelas_aktif'] !== (int) $p['kelas_aktif'] || (int) $konteks['semester'] !== (int) $p['semester']) {
+            update_row('users', ['ctx_kelas' => (int) $konteks['kelas_aktif'], 'ctx_semester' => (int) $konteks['semester']], 'id=?', [(int) user()['id']]);
+        }
+        $nMutasi = (int) $p['kelas_aktif'] !== (int) $konteks['kelas_aktif'] ? mutasi_kelas_siswa((int) $konteks['kelas_aktif']) : 0;
         if ($tglR !== $lamaR || $tglB !== $lamaB) {
             tanggal_ctx_set((int) $konteks['kelas_aktif'], (int) $konteks['semester'], $tglR, $tglB);
         }
@@ -164,12 +166,12 @@ page_head('Profil & Konteks Raport', 'Identitas sekolah, tahun ajaran, semester,
 
     <div class="card">
       <h3>Konteks Raport</h3>
-      <div class="hint mb">Seluruh input nilai dan cetak raport mengikuti konteks di bawah ini. Ganti kelas juga bisa lewat dropdown <b>Kelas</b> di bar atas — data kelas sebelumnya tetap tersimpan dan bisa dibuka kembali kapan saja.</div>
+      <div class="hint mb">Kelas &amp; semester di bawah ini adalah <b>default sekolah</b> dan langsung diterapkan untuk Anda. Setiap pengguna menyimpan pilihan kelasnya sendiri lewat dropdown <b>Kelas</b> di bar atas — pilihan pengguna lain tidak mengubah milik Anda. Data kelas sebelumnya tetap tersimpan.</div>
       <div class="form-row">
         <div class="field">
           <label>Tahun Ajaran</label>
           <?php if ($taOto): ?>
-            <input type="text" value="<?= e(ta_oto($p)) ?>" readonly style="background:#f1f5f9;color:var(--muted)">
+            <input type="text" value="<?= e(ta_oto($p, (int) $c['kelas'])) ?>" readonly style="background:#f1f5f9;color:var(--muted)">
             <div class="hint">Otomatis dari tahun angkatan Anda (<?= (int) $uOto['angkatan'] ?>) + Kelas Aktif — saat kelas konteks diganti, tahun ajaran ikut menyesuaikan.</div>
           <?php else: ?>
             <input type="text" name="ta" value="<?= e($p['ta']) ?>" placeholder="2025/2026" required>
@@ -205,12 +207,12 @@ page_head('Profil & Konteks Raport', 'Identitas sekolah, tahun ajaran, semester,
       <div class="form-row">
         <div class="field">
           <label>Tanggal Rapor (untuk Cetak Raport)</label>
-          <input type="date" name="tanggal_rapor" value="<?= e(tanggal_rapor_ctx()) ?>"<?= $disabledEdit ?>>
+          <input type="date" name="tanggal_rapor" value="<?= e(tanggal_rapor_ctx((int) $p['kelas_aktif'], (int) $p['semester'])) ?>"<?= $disabledEdit ?>>
           <div class="hint">Tanggal yang tercetak pada raport — <b>tersimpan per Kelas &amp; Semester</b>. Ganti kelas/semester konteks, tanggal otomatis mengikuti yang tersimpan untuk konteks itu. Kosongkan untuk memakai tanggal hari ini.</div>
         </div>
         <div class="field">
           <label>Tanggal Biodata (untuk Sampul)</label>
-          <input type="date" name="tanggal_biodata" value="<?= e(tanggal_biodata_ctx()) ?>"<?= $disabledEdit ?>>
+          <input type="date" name="tanggal_biodata" value="<?= e(tanggal_biodata_ctx((int) $p['kelas_aktif'], (int) $p['semester'])) ?>"<?= $disabledEdit ?>>
           <div class="hint">Tanggal pada biodata siswa di sampul — <b>tersimpan per Kelas &amp; Semester</b>, ikut berubah saat konteks diganti. Kosongkan untuk memakai tanggal masuk tiap siswa.</div>
         </div>
       </div>
@@ -287,14 +289,14 @@ page_head('Profil & Konteks Raport', 'Identitas sekolah, tahun ajaran, semester,
       <?php endif; ?>
       <div class="save-bar save-bar-in"><button class="btn" type="submit"<?= $disabledEdit ?>>Simpan Wali Kelas</button><span class="hint">Tombol menempel di atas tabel — simpan tanpa menggulir ke bawah.</span></div>
       <?php for ($s = 1; $s <= 2; $s++): ?>
-        <h4 style="margin:14px 0 6px">Semester <?= $s ?> <?= $s === (int) $p['semester'] ? '<span class="badge badge-blue">konteks aktif</span>' : '' ?></h4>
+        <h4 style="margin:14px 0 6px">Semester <?= $s ?> <?= $s === (int) $c['semester'] ? '<span class="badge badge-blue">konteks aktif</span>' : '' ?></h4>
         <div class="table-wrap">
           <table class="tbl">
             <thead><tr><th style="width:225px">Kelas</th><th>Nama Wali Kelas</th><th>NBM</th></tr></thead>
             <tbody>
             <?php for ($k = 1; $k <= 6; $k++):
                 $w = walikelas($k, $s);
-                $aktifK = $k === (int) $p['kelas_aktif'] && $s === (int) $p['semester']; ?>
+                $aktifK = $k === (int) $c['kelas'] && $s === (int) $c['semester']; ?>
               <tr<?= $aktifK ? ' style="background:var(--brand-soft)"' : '' ?>>
                 <td class="center"><b><?= e(kelas_label($k)) ?></b><?= $aktifK ? '<div class="hint">aktif</div>' : '' ?></td>
                 <td><input type="text" name="wk_nama_<?= $k ?>_<?= $s ?>" value="<?= e($w['nama']) ?>"<?= $disabledEdit ?>></td>

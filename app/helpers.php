@@ -299,22 +299,32 @@ function ctx(): array
     static $c = null;
     if ($c === null) {
         $p = profil();
+        $u = user();
+        $k = $u ? (int) ($u['ctx_kelas'] ?? 0) : 0;
+        if ($k < 1 || $k > 6) {
+            $k = (int) $p['kelas_aktif'];
+        }
+        $fase = ($p['fase'] && $k === (int) $p['kelas_aktif']) ? $p['fase'] : fase_of($k);
+        $s = $u ? (int) ($u['ctx_semester'] ?? 0) : 0;
+        if ($s !== 1 && $s !== 2) {
+            $s = (int) $p['semester'];
+        }
         $c = [
-            'ta' => ta_oto($p),
-            'semester' => (int) $p['semester'],
-            'kelas' => (int) $p['kelas_aktif'],
-            'fase' => $p['fase'] ?: fase_of((int) $p['kelas_aktif']),
+            'ta' => ta_oto($p, $k),
+            'semester' => $s,
+            'kelas' => $k,
+            'fase' => $fase,
         ];
     }
     return $c;
 }
 
-function ta_oto(?array $p = null): string
+function ta_oto(?array $p = null, ?int $kelas = null): string
 {
     $u = user();
     $ang = (int) ($u['angkatan'] ?? 0);
     $p = $p ?? profil();
-    $k = (int) ($p['kelas_aktif'] ?? 1);
+    $k = $kelas ?? (int) ($p['kelas_aktif'] ?? 1);
     if ($ang > 0 && $k >= 1 && $k <= 6) {
         $start = $ang + $k - 1;
         return $start . '/' . ($start + 1);
@@ -418,7 +428,7 @@ function mutasi_kelas_siswa(int $baru): int
     }
     $n = (int) run("UPDATE siswa SET kelas=$baru WHERE status='aktif' AND kelas<>" . $baru . scope_user());
     if ($n > 0) {
-        $start = (int) substr(ta_oto(), 0, 4);
+        $start = (int) substr(ta_oto(null, $baru), 0, 4);
         $last = (int) substr((string) (profil()['ta_promosi'] ?? ''), 0, 4);
         if ($start >= 2000 && $start > $last) {
             update_row('profil', ['ta_promosi' => (string) $start], 'id=?', [1]);

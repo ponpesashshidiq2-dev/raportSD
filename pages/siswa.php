@@ -282,8 +282,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         run('UPDATE users SET angkatan=? WHERE id=?', [$a, (int) user()['id']]);
         if ($a > 0) {
-            $taStart = $a + (int) profil()['kelas_aktif'] - 1;
-            $kel = $taStart - $a + 1;
+            $kel = (int) ctx()['kelas'];
             flash_set('success', $kel >= 1 && $kel <= 6
                 ? "Angkatan $a tersimpan — kenaikan kelas otomatis aktif (saat ini siswa Kelas $kel); daftar Data Siswa tetap menampilkan semua siswa Anda."
                 : "Angkatan $a tersimpan — tidak ada siswa angkatan ini pada kelas 1-6 tahun ajaran berjalan.");

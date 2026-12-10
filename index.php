@@ -23,13 +23,21 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     csrf_verify();
     if (user() && (($_POST['aksi'] ?? '') === 'switch_kelas')) {
         $k = min(6, max(1, (int) ($_POST['kelas'] ?? 0)));
+        $p = profil();
+        $me = user();
+        $old = (int) ($me['ctx_kelas'] ?? 0);
+        if ($old < 1 || $old > 6) {
+            $old = (int) $p['kelas_aktif'];
+        }
+        $oldS = (int) ($me['ctx_semester'] ?? 0);
+        if ($oldS !== 1 && $oldS !== 2) {
+            $oldS = (int) $p['semester'];
+        }
         $s = (int) ($_POST['semester'] ?? 0);
         if ($s !== 1 && $s !== 2) {
-            $s = (int) profil()['semester'];
+            $s = $oldS;
         }
-        $old = (int) profil()['kelas_aktif'];
-        $oldS = (int) profil()['semester'];
-        update_row('profil', ['kelas_aktif' => $k, 'fase' => fase_of($k), 'semester' => $s], 'id=?', [1]);
+        update_row('users', ['ctx_kelas' => $k, 'ctx_semester' => $s], 'id=?', [$me['id']]);
         $nMutasi = $old !== $k ? mutasi_kelas_siswa($k) : 0;
         $back = $_POST['kembali'] ?? 'dashboard';
         if (!is_string($back) || !preg_match('/^[a-z_]+$/', $back) || !menu_allowed($back)) {
