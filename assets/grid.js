@@ -146,18 +146,69 @@
     b.textContent = val === null ? '-' : fmtNum(Math.round(val * 10) / 10);
   }
 
+  var savedTimer = null;
+
+  function pill() { return document.getElementById('saveStatus'); }
+
+  function setPill(text, cls) {
+    var s = pill();
+    if (!s) return null;
+    clearTimeout(savedTimer);
+    s.textContent = text;
+    s.classList.remove('ok', 'err');
+    if (cls) s.classList.add(cls);
+    s.hidden = false;
+    return s;
+  }
+
   function markDirty() {
-    if (dirty) return;
     dirty = true;
-    var s = document.getElementById('saveStatus');
-    if (s) s.hidden = false;
+    var s = pill();
+    if (!s) return;
+    clearTimeout(savedTimer);
+    if (!s.hidden && !s.classList.contains('ok') && !s.classList.contains('err')) return;
+    s.textContent = 'Belum tersimpan';
+    s.classList.remove('ok', 'err');
+    s.hidden = false;
+  }
+
+  function markSaving() {
+    setPill('Menyimpan…', null);
+  }
+
+  function markSaved() {
+    dirty = false;
+    var s = setPill('Tersimpan ✓', 'ok');
+    if (!s) return;
+    savedTimer = setTimeout(function () {
+      s.hidden = true;
+      s.classList.remove('ok');
+      s.textContent = 'Belum tersimpan';
+    }, 2500);
+  }
+
+  function markFailed(msg) {
+    dirty = true;
+    setPill(msg || 'Gagal menyimpan — klik untuk coba lagi', 'err');
   }
 
   function clearDirty() {
     dirty = false;
-    var s = document.getElementById('saveStatus');
-    if (s) s.hidden = true;
+    var s = pill();
+    if (!s) return;
+    clearTimeout(savedTimer);
+    s.hidden = true;
+    s.classList.remove('ok', 'err');
+    s.textContent = 'Belum tersimpan';
   }
+
+  window.RaportGrid = {
+    markDirty: markDirty,
+    markSaving: markSaving,
+    markSaved: markSaved,
+    markFailed: markFailed,
+    clearDirty: clearDirty
+  };
 
   function applyMode(m) {
     dimsCache = null;
@@ -261,10 +312,16 @@
 
   document.addEventListener('input', function (ev) {
     var el = ev.target;
-    if (!el || el.tagName !== 'INPUT' || !el.name) return;
-    if (el.name.indexOf('nilai[') !== 0 && el.name.indexOf('jilid[') !== 0) return;
-    var cleaned = el.value.replace(/[^\d.,]/g, '');
-    if (cleaned !== el.value) el.value = cleaned;
+    if (!el || !el.name) return;
+    var n = el.name;
+    var isAngka = el.tagName === 'INPUT' && (n.indexOf('nilai[') === 0 || n.indexOf('jilid[') === 0);
+    var isKet = el.tagName === 'INPUT' && n.indexOf('ket_dim[') === 0;
+    var isDesk = el.tagName === 'TEXTAREA' && n.indexOf('desk[') === 0;
+    if (!isAngka && !isKet && !isDesk) return;
+    if (isAngka) {
+      var cleaned = el.value.replace(/[^\d.,]/g, '');
+      if (cleaned !== el.value) el.value = cleaned;
+    }
     markDirty();
     var td = el.closest && el.closest('td[data-r][data-c]');
     if (td) updateAvgRow(+td.dataset.r);
@@ -272,13 +329,16 @@
 
   document.addEventListener('change', function (ev) {
     var el = ev.target;
-    if (el && el.tagName === 'SELECT' && el.name && el.name.indexOf('jilid[') === 0) {
+    if (!el || el.tagName !== 'SELECT' || !el.name) return;
+    var n = el.name;
+    if (n.indexOf('jilid[') === 0 || n.indexOf('nilai[') === 0 || n.indexOf('predikat[') === 0) {
       markDirty();
     }
   });
 
   document.addEventListener('submit', function (ev) {
     var f = ev.target;
+    if (f && f.hasAttribute && f.hasAttribute('data-autosave')) return;
     if (f.querySelector && f.querySelector('input[name^="nilai["]')) clearDirty();
   }, true);
 

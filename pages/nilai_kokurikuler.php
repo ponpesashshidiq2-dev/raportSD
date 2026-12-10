@@ -7,6 +7,9 @@ $ops = predikat_kokurikuler_ops();
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!can_edit()) {
+        if (wants_json()) {
+            json_exit(['ok' => false, 'msg' => 'Anda tidak memiliki akses untuk menginput nilai kokurikuler.']);
+        }
         flash_set('error', 'Anda tidak memiliki akses untuk menginput nilai kokurikuler.');
         redirect('nilai_kokurikuler');
     }
@@ -103,9 +106,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($gen !== '') {
             $pesan .= " Deskripsi digenerate untuk $tergenerate siswa.";
         }
+        if (wants_json()) {
+            json_exit(['ok' => true, 'msg' => $pesan]);
+        }
         flash_set('success', $pesan);
     } catch (Throwable $ex) {
         db()->rollBack();
+        if (wants_json()) {
+            json_exit(['ok' => false, 'msg' => 'Gagal menyimpan: ' . $ex->getMessage()]);
+        }
         flash_set('error', 'Gagal menyimpan: ' . $ex->getMessage());
     }
     redirect('nilai_kokurikuler');
@@ -127,12 +136,14 @@ echo context_bar();
 if (!$siswas): ?>
   <div class="card empty"><?= teks_kosong_siswa($kaKunci, (int) $c['kelas']) ?></div>
 <?php else: ?>
-<form method="post" action="index.php?page=nilai_kokurikuler">
+<form method="post" action="index.php?page=nilai_kokurikuler"<?= can_edit() ? ' data-autosave' : '' ?>>
   <?= csrf_field() ?>
 
   <div class="save-bar">
-    <button class="btn" type="submit">Simpan</button>
-    <span class="hint">Tombol menempel di atas — simpan kapan saja tanpa menggulir ke bawah.</span>
+    <span class="grid-status" id="saveStatus" hidden>Belum tersimpan</span>
+    <span class="hint"><?= can_edit()
+        ? 'Nilai tersimpan otomatis saat berpindah kolom — tidak perlu menekan tombol simpan.'
+        : 'Anda hanya dapat melihat nilai.' ?></span>
   </div>
 
   <div class="card">
@@ -183,7 +194,7 @@ if (!$siswas): ?>
               </td>
             <?php endforeach; ?>
             <td>
-              <textarea name="desk[<?= $sid ?>]" rows="3" style="width:100%;min-width:280px" placeholder="otomatis terisi saat Simpan mengikuti predikat — boleh disunting manual"><?= e($cap['deskripsi']) ?></textarea>
+              <textarea name="desk[<?= $sid ?>]" rows="3" style="width:100%;min-width:280px" placeholder="otomatis terisi mengikuti predikat saat tersimpan — boleh disunting manual"><?= e($cap['deskripsi']) ?></textarea>
               <button class="btn sm secondary" type="submit" name="generate" value="<?= $sid ?>" title="Generate deskripsi siswa ini dari predikat (mengganti teks manual)" style="margin-top:4px">Generate</button>
             </td>
           </tr>
@@ -193,7 +204,8 @@ if (!$siswas): ?>
     </div>
   </div>
 
-  <div class="hint mt">Pilih <b>-</b> untuk menghapus predikat. Tekan <b>Simpan</b> — Deskripsi yang tidak diedit manual otomatis
-    digenerate ulang mengikuti predikat & keterangan dimensi terbaru sehingga selalu sama dengan rapor; teks manual tetap dipertahankan.</div>
+  <div class="hint mt">Pilih <b>-</b> untuk menghapus predikat. Nilai &amp; deskripsi <b>tersimpan otomatis saat berpindah kolom</b> — Deskripsi yang tidak diedit manual otomatis
+    digenerate ulang mengikuti predikat & keterangan dimensi terbaru sehingga selalu sama dengan rapor; teks manual tetap dipertahankan. Tombol <b>Generate</b> memaksa
+    generate ulang deskripsi satu siswa (atau seluruh siswa) tanpa menyunting teks.</div>
 </form>
 <?php endif; ?>

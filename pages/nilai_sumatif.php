@@ -15,6 +15,9 @@ $siswas = all("SELECT id, nama, nisn, kelas FROM siswa WHERE " . scope_status((i
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!can_edit()) {
+        if (wants_json()) {
+            json_exit(['ok' => false, 'msg' => 'Anda tidak memiliki akses untuk menginput nilai.']);
+        }
         flash_set('error', 'Anda tidak memiliki akses untuk menginput nilai.');
         redirect('nilai_sumatif');
     }
@@ -22,6 +25,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $mapelId = (int) ($_POST['mapel_id'] ?? $mapelId);
     $mapel = $mapelId > 0 ? one('SELECT * FROM mapel WHERE id=?', [$mapelId]) : null;
     if (!$mapel) {
+        if (wants_json()) {
+            json_exit(['ok' => false, 'msg' => 'Mata pelajaran tidak valid.']);
+        }
         flash_set('error', 'Mata pelajaran tidak valid.');
         redirect('nilai_sumatif');
     }
@@ -117,9 +123,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
             }
             db()->commit();
+            if (wants_json()) {
+                json_exit(['ok' => true, 'msg' => "Nilai sumatif tersimpan: $tersimpan sel."]);
+            }
             flash_set('success', "Nilai sumatif tersimpan: $tersimpan sel.");
         } catch (Throwable $ex) {
             db()->rollBack();
+            if (wants_json()) {
+                json_exit(['ok' => false, 'msg' => 'Gagal menyimpan: ' . $ex->getMessage()]);
+            }
             flash_set('error', 'Gagal menyimpan: ' . $ex->getMessage());
         }
         redirect('nilai_sumatif', ['mapel' => $mapelId]);
@@ -181,14 +193,15 @@ echo context_bar();
       $existing[$r['jenis_id'] . '_' . $r['siswa_id']] = $r['nilai'];
   }
   ?>
-  <form method="post" action="index.php?page=nilai_sumatif">
+  <form method="post" action="index.php?page=nilai_sumatif"<?= can_edit() ? ' data-autosave' : '' ?>>
     <?= csrf_field() ?>
     <input type="hidden" name="aksi" value="simpan">
     <input type="hidden" name="mapel_id" value="<?= $mapelId ?>">
     <div class="save-bar">
-      <?php if (can_edit()): ?><button class="btn" type="submit">Simpan Nilai Sumatif</button><?php endif; ?>
       <span class="grid-status" id="saveStatus" hidden>Belum tersimpan</span>
-      <span class="hint">Tombol menempel di atas — simpan kapan saja tanpa menggulir ke bawah.</span>
+      <span class="hint"><?= can_edit()
+          ? 'Nilai tersimpan otomatis saat berpindah kolom — tidak perlu menekan tombol simpan.'
+          : 'Anda hanya dapat melihat nilai.' ?></span>
     </div>
     <div class="table-wrap">
       <table class="tbl" data-grid>
@@ -237,7 +250,7 @@ echo context_bar();
         </tbody>
       </table>
     </div>
-    <div class="hint mt">Rata Sumatif = rata-rata Lingkup Materi dan rata-rata Asesmen Akhir Semester. Nilai Akhir raport = rata-rata nilai sumatif (terupdate setelah simpan). Mode Spreadsheet: panah/Tab pindah sel, klik header untuk pilih kolom/baris, salin-tempel dari Excel didukung.</div>
+    <div class="hint mt">Rata Sumatif = rata-rata Lingkup Materi dan rata-rata Asesmen Akhir Semester. Nilai Akhir raport = rata-rata nilai sumatif (terupdate setelah tersimpan otomatis). Mode Spreadsheet: panah/Tab pindah sel, klik header untuk pilih kolom/baris, salin-tempel dari Excel didukung. Nilai tersimpan otomatis saat berpindah kolom.</div>
   </form>
 <?php endif; ?>
 <?php endif; ?>

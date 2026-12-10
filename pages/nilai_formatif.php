@@ -24,6 +24,9 @@ $siswas = all("SELECT id, nama, nisn, kelas FROM siswa WHERE " . scope_status((i
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!can_edit()) {
+        if (wants_json()) {
+            json_exit(['ok' => false, 'msg' => 'Anda tidak memiliki akses untuk menginput nilai.']);
+        }
         flash_set('error', 'Anda tidak memiliki akses untuk menginput nilai.');
         redirect('nilai_formatif');
     }
@@ -33,6 +36,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $tpFilter = (int) ($_POST['tp_filter'] ?? 0);
     $jilidFilter = ($isTahsin && in_array($_POST['jilid_filter'] ?? '', $jilidOpsi, true)) ? (int) $_POST['jilid_filter'] : 1;
     if (!$mapel) {
+        if (wants_json()) {
+            json_exit(['ok' => false, 'msg' => 'Mata pelajaran tidak valid.']);
+        }
         flash_set('error', 'Mata pelajaran tidak valid.');
         redirect('nilai_formatif');
     }
@@ -103,9 +109,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($isTahsin) {
             $pesan .= " Jilid $jilidTersimpan siswa tersimpan.";
         }
+        if (wants_json()) {
+            json_exit(['ok' => true, 'msg' => $pesan]);
+        }
         flash_set('success', $pesan);
     } catch (Throwable $ex) {
         db()->rollBack();
+        if (wants_json()) {
+            json_exit(['ok' => false, 'msg' => 'Gagal menyimpan: ' . $ex->getMessage()]);
+        }
         flash_set('error', 'Gagal menyimpan: ' . $ex->getMessage());
     }
     $qs = array_filter(['mapel' => $mapelId, 'tp' => $tpFilter] + ($isTahsin ? ['jilid' => $jilidFilter] : []));
@@ -184,15 +196,16 @@ echo context_bar();
     <div class="alert alert-info">Menampilkan TP terpilih: <b><?= e($tpNow['kode']) ?></b> - <?= e($tpNow['deskripsi']) ?>. Pilih "Semua TP" untuk menampilkan seluruh TP mapel ini.</div>
     <?php endif; ?>
   <?php endif; ?>
-  <form method="post" action="index.php?page=nilai_formatif">
+  <form method="post" action="index.php?page=nilai_formatif"<?= can_edit() ? ' data-autosave' : '' ?>>
     <?= csrf_field() ?>
     <input type="hidden" name="mapel_id" value="<?= $mapelId ?>">
     <input type="hidden" name="tp_filter" value="<?= $tpSel ?>">
     <input type="hidden" name="jilid_filter" value="<?= $jilidSel ?>">
     <div class="save-bar">
-      <button class="btn" type="submit">Simpan Nilai Formatif</button>
       <span class="grid-status" id="saveStatus" hidden>Belum tersimpan</span>
-      <span class="hint">Tombol menempel di atas — simpan kapan saja tanpa menggulir ke bawah.</span>
+      <span class="hint"><?= can_edit()
+          ? 'Nilai tersimpan otomatis saat berpindah kolom — tidak perlu menekan tombol simpan.'
+          : 'Anda hanya dapat melihat nilai.' ?></span>
     </div>
     <div class="table-wrap">
       <table class="tbl" data-grid>
@@ -242,6 +255,6 @@ echo context_bar();
     <div class="hint mt"><?= $isTahsin
         ? 'Kosongkan sel untuk menghapus nilai. Kolom Jilid menyimpan jilid tiap siswa (1-9) — TP yang dinilai mengikuti Jilid terpilih di atas.'
         : 'Kosongkan sel untuk menghapus nilai. Rentang 0-100. Penyimpanan hanya memengaruhi TP yang ditampilkan.' ?>
-      Mode Spreadsheet: panah/Tab pindah sel, klik header untuk pilih kolom/baris, salin-tempel dari Excel didukung, Enter = simpan &amp; lanjut, Esc = batalkan.</div>
+      Mode Spreadsheet: panah/Tab pindah sel, klik header untuk pilih kolom/baris, salin-tempel dari Excel didukung, Esc = batalkan. Nilai tersimpan otomatis saat berpindah kolom.</div>
   </form>
 <?php endif; ?>

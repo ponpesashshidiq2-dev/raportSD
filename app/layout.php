@@ -125,6 +125,7 @@ function render_layout(string $content, string $title, string $page): string
     </div>
     <script src="assets/app.js"></script>
     <script src="assets/grid.js"></script>
+    <script src="assets/autosave.js"></script>
     </body>
     </html>
     <?php

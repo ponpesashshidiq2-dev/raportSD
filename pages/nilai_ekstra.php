@@ -7,6 +7,9 @@ $predikatOps = ['' => '-', 'A' => 'A (Sangat Baik)', 'B' => 'B (Baik)', 'C' => '
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!can_edit()) {
+        if (wants_json()) {
+            json_exit(['ok' => false, 'msg' => 'Anda tidak memiliki akses untuk menginput nilai.']);
+        }
         flash_set('error', 'Anda tidak memiliki akses untuk menginput nilai.');
         redirect('nilai_ekstra');
     }
@@ -39,9 +42,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
         db()->commit();
+        if (wants_json()) {
+            json_exit(['ok' => true, 'msg' => "Nilai ekstrakurikuler tersimpan: $tersimpan sel."]);
+        }
         flash_set('success', "Nilai ekstrakurikuler tersimpan: $tersimpan sel.");
     } catch (Throwable $ex) {
         db()->rollBack();
+        if (wants_json()) {
+            json_exit(['ok' => false, 'msg' => 'Gagal menyimpan: ' . $ex->getMessage()]);
+        }
         flash_set('error', 'Gagal menyimpan: ' . $ex->getMessage());
     }
     redirect('nilai_ekstra');
@@ -60,11 +69,13 @@ if (!$ekstraList): ?>
 <?php elseif (!$siswas): ?>
   <div class="card empty"><?= teks_kosong_siswa($kaKunci, (int) $c['kelas']) ?></div>
 <?php else: ?>
-<form method="post" action="index.php?page=nilai_ekstra">
+<form method="post" action="index.php?page=nilai_ekstra"<?= can_edit() ? ' data-autosave' : '' ?>>
   <?= csrf_field() ?>
   <div class="save-bar">
-    <button class="btn" type="submit">Simpan Nilai Ekstrakurikuler</button>
-    <span class="hint">Pilih <b>-</b> untuk menghapus nilai. Baris menempel di atas saat digulir — tidak perlu scroll ke bawah untuk menyimpan.</span>
+    <span class="grid-status" id="saveStatus" hidden>Belum tersimpan</span>
+    <span class="hint"><?= can_edit()
+        ? 'Nilai tersimpan otomatis saat berpindah kolom — tidak perlu menekan tombol simpan.'
+        : 'Anda hanya dapat melihat nilai.' ?> Pilih <b>-</b> untuk menghapus nilai.</span>
   </div>
   <div class="table-wrap">
     <table class="tbl">

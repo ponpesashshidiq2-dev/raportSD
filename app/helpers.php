@@ -122,6 +122,19 @@ function flash_pop(): array
     return $f;
 }
 
+function wants_json(): bool
+{
+    return (($_POST['ajax'] ?? '') === '1')
+        || (($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'XMLHttpRequest');
+}
+
+function json_exit(array $data): void
+{
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode($data, JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
 function csrf_token(): string
 {
     if (empty($_SESSION['csrf'])) {
