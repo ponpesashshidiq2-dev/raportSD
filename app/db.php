@@ -888,3 +888,50 @@ function migrate_nama_mapel_pjok(PDO $pdo): void
     $pdo->exec("UPDATE mapel SET nama='Pendidikan Jasmani, Olahraga, dan Kesehatan'
         WHERE nama='Pendidikan Jasmani dan Olahraga'");
 }
+
+function migrate_gabung_jenis_duplikat(PDO $pdo): void
+{
+    if (!table_exists($pdo, 'sumatif_jenis') || !table_exists($pdo, 'nilai_sumatif')) {
+        return;
+    }
+    $dup = $pdo->query(
+        'SELECT GROUP_CONCAT(id) ids, COUNT(*) c FROM sumatif_jenis
+         GROUP BY mapel_id, kelas, ta, semester, tipe, nama HAVING c > 1'
+    )->fetchAll(PDO::FETCH_ASSOC);
+    if (!$dup) {
+        return;
+    }
+    $pdo->beginTransaction();
+    try {
+        foreach ($dup as $g) {
+            $ids = array_map('intval', explode(',', $g['ids']));
+            sort($ids);
+            $utama = $ids[0];
+            $sisa = array_slice($ids, 1);
+            $baris = $pdo->query(
+                'SELECT id, siswa_id, jenis_id FROM nilai_sumatif
+                 WHERE jenis_id IN (' . implode(',', $ids) . ')
+                 ORDER BY (CASE WHEN jenis_id=' . $utama . ' THEN 0 ELSE 1 END), id'
+            )->fetchAll(PDO::FETCH_ASSOC);
+            $sudah = [];
+            $upd = $pdo->prepare('UPDATE nilai_sumatif SET jenis_id=? WHERE id=?');
+            $del = $pdo->prepare('DELETE FROM nilai_sumatif WHERE id=?');
+            foreach ($baris as $b) {
+                $sid = (int) $b['siswa_id'];
+                if (isset($sudah[$sid])) {
+                    $del->execute([$b['id']]);
+                } else {
+                    $sudah[$sid] = true;
+                    if ((int) $b['jenis_id'] !== $utama) {
+                        $upd->execute([$utama, $b['id']]);
+                    }
+                }
+            }
+            $pdo->prepare('DELETE FROM sumatif_jenis WHERE id IN (' . implode(',', $sisa) . ')')->execute();
+        }
+        $pdo->commit();
+    } catch (\Throwable $e) {
+        $pdo->rollBack();
+        throw $e;
+    }
+}

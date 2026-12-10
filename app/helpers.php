@@ -34,6 +34,7 @@ function db(): PDO
         migrate_tanggal_context($pdo);
         migrate_kelas_nama($pdo);
         migrate_nama_mapel_pjok($pdo);
+        migrate_gabung_jenis_duplikat($pdo);
     }
     return $pdo;
 }
