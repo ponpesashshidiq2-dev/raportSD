@@ -45,9 +45,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 sumatif_aes_pastikan($mapelId, (int) $c['kelas'], $c['ta'], $c['semester'], $uidDomain);
                 $ada = all(
                     "SELECT id, urutan, nama FROM sumatif_jenis
-                     WHERE mapel_id=? AND kelas=? AND ta=? AND semester=? AND user_id=? AND tipe='lingkup'
+                     WHERE mapel_id=? AND kelas=? AND ta=? AND semester=? AND tipe='lingkup'
                      ORDER BY urutan, id",
-                    [$mapelId, $c['kelas'], $c['ta'], $c['semester'], $uidDomain]
+                    [$mapelId, (int) $c['kelas'], $c['ta'], $c['semester']]
                 );
                 $n = count($ada);
                 if ($n > $jumlah) {
@@ -62,8 +62,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         $suffix = '';
                         $x = 1;
                         while (one(
-                            'SELECT id FROM sumatif_jenis WHERE mapel_id=? AND kelas=? AND ta=? AND semester=? AND user_id=? AND nama=?',
-                            [$mapelId, $c['kelas'], $c['ta'], $c['semester'], $uidDomain, 'Lingkup Materi ' . $urut . $suffix]
+                            'SELECT id FROM sumatif_jenis WHERE mapel_id=? AND kelas=? AND ta=? AND semester=? AND nama=?',
+                            [$mapelId, (int) $c['kelas'], $c['ta'], $c['semester'], 'Lingkup Materi ' . $urut . $suffix]
                         )) {
                             $x++;
                             $suffix = ' (' . $x . ')';
@@ -86,7 +86,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     if ($aksi === 'simpan') {
-        $jenis = sumatif_kolom_list($mapelId, (int) $c['kelas'], $c['ta'], $c['semester'], $uidDomain);
+        $jenis = sumatif_kolom_list($mapelId, (int) $c['kelas'], $c['ta'], $c['semester']);
         $nilai = $_POST['nilai'] ?? [];
         $tersimpan = 0;
         db()->beginTransaction();
@@ -94,7 +94,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             foreach ($jenis as $j) {
                 foreach ($siswas as $s) {
                     $key = $j['id'] . '_' . $s['id'];
-                    $raw = trim((string) ($nilai[$key] ?? ''));
+                    if (!array_key_exists($key, $nilai)) {
+                        continue;
+                    }
+                    $raw = trim((string) $nilai[$key]);
                     $ada = one('SELECT id FROM nilai_sumatif WHERE siswa_id=? AND jenis_id=? AND ta=? AND semester=?',
                         [$s['id'], $j['id'], $c['ta'], $c['semester']]);
                     if ($raw === '') {
@@ -124,11 +127,44 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             db()->commit();
             if (wants_json()) {
+                $tipeJenis = [];
+                foreach ($jenis as $j) {
+                    $tipeJenis[(int) $j['id']] = $j['tipe'];
+                }
+                $nilaiPerSiswa = [];
+                if ($tipeJenis) {
+                    $inJ = implode(',', array_fill(0, count($tipeJenis), '?'));
+                    foreach (all(
+                        "SELECT siswa_id, jenis_id, nilai FROM nilai_sumatif
+                         WHERE mapel_id=? AND ta=? AND semester=? AND jenis_id IN ($inJ)",
+                        array_merge([$mapelId, $c['ta'], $c['semester']], array_keys($tipeJenis))
+                    ) as $r) {
+                        $nilaiPerSiswa[(int) $r['siswa_id']][(int) $r['jenis_id']] = (float) $r['nilai'];
+                    }
+                }
                 $perSiswa = [];
                 foreach ($siswas as $s) {
+                    $sl = $cl = $sa = $ca = 0.0;
+                    foreach ($nilaiPerSiswa[(int) $s['id']] ?? [] as $jid => $v) {
+                        if (($tipeJenis[$jid] ?? '') === 'aes') {
+                            $sa += $v;
+                            $ca++;
+                        } else {
+                            $sl += $v;
+                            $cl++;
+                        }
+                    }
+                    $rataS = null;
+                    if ($cl && $ca) {
+                        $rataS = ($sl / $cl + $sa / $ca) / 2;
+                    } elseif ($cl) {
+                        $rataS = $sl / $cl;
+                    } elseif ($ca) {
+                        $rataS = $sa / $ca;
+                    }
                     $sidK = (string) (int) $s['id'];
                     $perSiswa[$sidK] = [
-                        'na' => nilai_akhir((int) $s['id'], $mapelId, $c['ta'], $c['semester']),
+                        'na' => $rataS,
                         'prev' => nilai_sebelumnya((int) $s['id'], $mapelId, $c['ta'], $c['semester']),
                     ];
                 }
@@ -150,7 +186,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 if ($mapelId > 0 && can_edit()) {
     sumatif_aes_pastikan($mapelId, (int) $c['kelas'], $c['ta'], $c['semester'], $uidDomain);
 }
-$jenisList = $mapelId > 0 ? sumatif_kolom_list($mapelId, (int) $c['kelas'], $c['ta'], $c['semester'], $uidDomain) : [];
+$jenisList = $mapelId > 0 ? sumatif_kolom_list($mapelId, (int) $c['kelas'], $c['ta'], $c['semester']) : [];
 $lingkupList = array_values(array_filter($jenisList, fn($j) => $j['tipe'] === 'lingkup'));
 $aesList = array_values(array_filter($jenisList, fn($j) => $j['tipe'] === 'aes'));
 
@@ -186,7 +222,7 @@ echo context_bar();
       </div>
     </div>
     <button class="btn" type="submit">Terapkan Jumlah Kolom</button>
-    <span class="hint">Kolom baru berlabel "Lingkup Materi 1..N". Kolom "Asesmen Akhir Semester Non-Tes" dan "Tes" selalu tersedia otomatis. Jumlah tersimpan per pengguna, mapel, kelas, dan semester.</span>
+        <span class="hint">Kolom baru berlabel "Lingkup Materi 1..N". Kolom "Asesmen Akhir Semester Non-Tes" dan "Tes" selalu tersedia otomatis. Jumlah tersimpan per mapel, kelas, dan semester (berlaku bersama untuk semua penilai).</span>
   </form>
 </div>
 <?php endif; ?>
@@ -252,7 +288,7 @@ echo context_bar();
             } elseif ($ca) {
                 $rata = $sa / $ca;
             }
-            $na = nilai_akhir((int) $s['id'], $mapelId, $c['ta'], $c['semester']);
+            $na = $rata;
             $prev = nilai_sebelumnya((int) $s['id'], $mapelId, $c['ta'], $c['semester']);
             $turun = $prev !== null && $na !== null && $na < $prev; ?>
             <td class="center" data-avg><b><?= $rata !== null ? format_nilai($rata) : '-' ?></b></td>
@@ -264,7 +300,7 @@ echo context_bar();
         </tbody>
       </table>
     </div>
-    <div class="hint mt">Rata Sumatif = rata-rata Lingkup Materi dan rata-rata Asesmen Akhir Semester. Nilai Akhir raport = rata-rata nilai sumatif, <b>langsung berubah saat nilai diinput</b> dan menampilkan panah <span class="trend-up">&uarr;</span>/<span class="trend-down">&darr;</span> sebagai monitoring naik turun dibanding nilai semester sebelumnya. Mode Spreadsheet: panah/Tab pindah sel, klik header untuk pilih kolom/baris, salin-tempel dari Excel didukung. Nilai tersimpan otomatis saat berpindah kolom.</div>
+    <div class="hint mt">Rata Sumatif = rata-rata Lingkup Materi dan rata-rata Asesmen Akhir Semester. Nilai Akhir = rata-rata nilai sumatif <b>hanya dari kolom yang ditampilkan pada tabel ini</b> (nilai pada kolom lain/kelas lain tidak ikut dihitung), <b>langsung berubah saat nilai diinput</b> dan menampilkan panah <span class="trend-up">&uarr;</span>/<span class="trend-down">&darr;</span> sebagai monitoring naik turun dibanding nilai semester sebelumnya. Mode Spreadsheet: panah/Tab pindah sel, klik header untuk pilih kolom/baris, salin-tempel dari Excel didukung. Nilai tersimpan otomatis saat berpindah kolom.</div>
   </form>
 <?php endif; ?>
 <?php endif; ?>

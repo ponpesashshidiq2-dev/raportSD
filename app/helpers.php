@@ -498,8 +498,10 @@ function avg_formatif(int $siswa, int $mapel, string $ta, int $sem, ?int $kelas 
 function avg_sumatif(int $siswa, int $mapel, string $ta, int $sem, ?int $kelas = null): ?float
 {
     $ambil = fn(string $tipe) => scalar(
-        'SELECT AVG(n.nilai) FROM nilai_sumatif n JOIN sumatif_jenis j ON j.id=n.jenis_id'
-        . ' WHERE n.siswa_id=? AND n.mapel_id=? AND n.ta=? AND n.semester=? AND j.tipe=?',
+        'SELECT AVG(n.nilai) FROM nilai_sumatif n'
+        . ' JOIN sumatif_jenis j ON j.id=n.jenis_id'
+        . ' JOIN siswa s ON s.id=n.siswa_id'
+        . ' WHERE n.siswa_id=? AND n.mapel_id=? AND n.ta=? AND n.semester=? AND j.tipe=? AND j.kelas=s.kelas',
         [$siswa, $mapel, $ta, $sem, $tipe]
     );
     $l = $ambil('lingkup');
@@ -516,12 +518,12 @@ function avg_sumatif(int $siswa, int $mapel, string $ta, int $sem, ?int $kelas =
     return round(((float) $l + (float) $a) / 2, 1);
 }
 
-function sumatif_kolom_list(int $mapel, int $kelas, string $ta, int $sem, int $uid): array
+function sumatif_kolom_list(int $mapel, int $kelas, string $ta, int $sem): array
 {
     return all(
-        "SELECT * FROM sumatif_jenis WHERE mapel_id=? AND kelas=? AND ta=? AND semester=? AND user_id=?
-         ORDER BY CASE tipe WHEN 'lingkup' THEN 0 ELSE 1 END, urutan, id",
-        [$mapel, $kelas, $ta, $sem, $uid]
+        "SELECT * FROM sumatif_jenis WHERE mapel_id=? AND kelas=? AND ta=? AND semester=?
+         ORDER BY CASE tipe WHEN 'lingkup' THEN 0 ELSE 1 END, user_id, urutan, id",
+        [$mapel, $kelas, $ta, $sem]
     );
 }
 
@@ -529,8 +531,8 @@ function sumatif_aes_pastikan(int $mapel, int $kelas, string $ta, int $sem, int 
 {
     foreach ([1 => 'Asesmen Akhir Semester Non-Tes', 2 => 'Asesmen Akhir Semester Tes'] as $urutan => $nama) {
         $ada = one(
-            'SELECT id FROM sumatif_jenis WHERE mapel_id=? AND kelas=? AND ta=? AND semester=? AND user_id=? AND nama=?',
-            [$mapel, $kelas, $ta, $sem, $uid, $nama]
+            'SELECT id FROM sumatif_jenis WHERE mapel_id=? AND kelas=? AND ta=? AND semester=? AND nama=?',
+            [$mapel, $kelas, $ta, $sem, $nama]
         );
         if (!$ada) {
             insert_row('sumatif_jenis', [
