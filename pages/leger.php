@@ -66,16 +66,49 @@ if ($rataSiswa) {
     }
 }
 
-$fmt = static function ($n, int $d = 1): string {
-    $s = number_format((float) $n, $d, ',', '');
-    if (str_contains($s, ',')) {
-        $s = rtrim(rtrim($s, '0'), ',');
+if (isset($_GET['act']) && $_GET['act'] === 'export' && user()) {
+    $hExp = ['No', 'Nama', 'NIS'];
+    foreach ($mapelList as $m) {
+        $hExp[] = (string) $m['nama'];
     }
-    return $s;
-};
+    $hExp[] = 'Rata-rata';
+    $hExp[] = 'Ranking';
+    $rowsExp = [$hExp];
+    $noExp = 0;
+    foreach ($siswas as $s) {
+        $noExp++;
+        $sidExp = (int) $s['id'];
+        $rowExp = [$noExp, (string) $s['nama'], (string) $s['nis']];
+        foreach ($mapelList as $m) {
+            $midExp = (int) $m['id'];
+            $naExp = $nilaiMap[$sidExp][$midExp] ?? null;
+            $rowExp[] = $naExp !== null ? (int) round($naExp) : '';
+        }
+        $rowExp[] = $rataSiswa[$sidExp] !== null ? (int) round($rataSiswa[$sidExp]) : '';
+        $rowExp[] = $rank[$sidExp] ?? '';
+        $rowsExp[] = $rowExp;
+    }
+    $footExp = ['', 'Rata-rata kelas', ''];
+    foreach ($mapelList as $m) {
+        $midExp = (int) $m['id'];
+        $footExp[] = $rataMapel[$midExp] !== null ? (int) round($rataMapel[$midExp]) : '';
+    }
+    $footExp[] = $rataUmum !== null ? (int) round($rataUmum) : '';
+    $footExp[] = '';
+    $rowsExp[] = $footExp;
+    $widthsExp = [5, 30, 16];
+    foreach ($mapelList as $m) {
+        $widthsExp[] = max(9, min(26, (int) ceil(mb_strlen((string) $m['nama']) * 1.1) + 4));
+    }
+    $widthsExp[] = 11;
+    $widthsExp[] = 9;
+    $taFile = str_replace('/', '-', (string) $c['ta']);
+    xlsx_download('leger-kelas' . (int) $c['kelas'] . '-' . $taFile . '-sem' . (int) $c['semester'] . '.xlsx', $rowsExp, $widthsExp);
+}
 
 page_head('Leger Nilai', 'Rekap nilai akhir seluruh mata pelajaran per siswa beserta rata-rata dan ranking pada konteks aktif.',
-    '<button class="btn js-print" type="button">Cetak / Simpan PDF</button>');
+    '<a class="btn secondary" href="index.php?page=leger&act=export">Unduh Excel</a>'
+    . '<button class="btn js-print" type="button">Cetak / Simpan PDF</button>');
 echo context_bar();
 ?>
 <style>
@@ -128,9 +161,9 @@ $namaSekolahLeger = trim((string) (profil()['sekolah'] ?? ''));
         <td class="center" data-frozen="no"><?= $no ?></td>
         <td class="name-cell" data-frozen="nama"><?= e($s['nama']) ?><div class="hint">Kelas <?= (int) $s['kelas'] ?> &middot; <?= e($s['nis']) ?></div></td>
         <?php foreach ($mapelList as $m): $mid = (int) $m['id']; $na = $nilaiMap[$sid][$mid] ?? null; $kkm = $kkmMap[$mid]; ?>
-        <td class="center<?= $na !== null && $kkm !== null && $na < $kkm ? ' nilai-red' : '' ?>"><?= $na !== null ? $fmt($na) : '-' ?></td>
+        <td class="center<?= $na !== null && $kkm !== null && $na < $kkm ? ' nilai-red' : '' ?>"><?= $na !== null ? format_nilai_raport($na) : '-' ?></td>
         <?php endforeach; ?>
-        <td class="center cell-rata"><?= $rataSiswa[$sid] !== null ? $fmt($rataSiswa[$sid], 2) : '-' ?></td>
+        <td class="center cell-rata"><?= $rataSiswa[$sid] !== null ? format_nilai_raport($rataSiswa[$sid]) : '-' ?></td>
         <td class="center cell-rank"><b><?= $rank[$sid] ?? '-' ?></b></td>
       </tr>
       <?php endforeach; ?>
@@ -140,9 +173,9 @@ $namaSekolahLeger = trim((string) (profil()['sekolah'] ?? ''));
         <td class="center"></td>
         <td><b>Rata-rata kelas</b></td>
         <?php foreach ($mapelList as $m): $mid = (int) $m['id']; ?>
-        <td class="center"><?= $rataMapel[$mid] !== null ? $fmt($rataMapel[$mid], 2) : '-' ?></td>
+        <td class="center"><?= $rataMapel[$mid] !== null ? format_nilai_raport($rataMapel[$mid]) : '-' ?></td>
         <?php endforeach; ?>
-        <td class="center"><?= $rataUmum !== null ? '<b>' . $fmt($rataUmum, 2) . '</b>' : '-' ?></td>
+        <td class="center"><?= $rataUmum !== null ? '<b>' . format_nilai_raport($rataUmum) . '</b>' : '-' ?></td>
         <td class="center"></td>
       </tr>
     </tfoot>
