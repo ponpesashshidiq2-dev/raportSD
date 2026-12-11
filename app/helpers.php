@@ -506,13 +506,14 @@ function avg_formatif(int $siswa, int $mapel, string $ta, int $sem, ?int $kelas 
     return $v === null ? null : (float) $v;
 }
 
-function avg_sumatif(int $siswa, int $mapel, string $ta, int $sem, ?int $kelas = null): ?float
+function avg_sumatif(int $siswa, int $mapel, string $ta, int $sem, ?int $kelas = null, bool $filterKelas = true): ?float
 {
+    $syarat = $filterKelas ? ' AND j.kelas=s.kelas' : '';
     $ambil = fn(string $tipe) => scalar(
         'SELECT AVG(n.nilai) FROM nilai_sumatif n'
         . ' JOIN sumatif_jenis j ON j.id=n.jenis_id'
         . ' JOIN siswa s ON s.id=n.siswa_id'
-        . ' WHERE n.siswa_id=? AND n.mapel_id=? AND n.ta=? AND n.semester=? AND j.tipe=? AND j.kelas=s.kelas',
+        . ' WHERE n.siswa_id=? AND n.mapel_id=? AND n.ta=? AND n.semester=? AND j.tipe=?' . $syarat,
         [$siswa, $mapel, $ta, $sem, $tipe]
     );
     $l = $ambil('lingkup');
@@ -554,9 +555,9 @@ function sumatif_aes_pastikan(int $mapel, int $kelas, string $ta, int $sem, int 
     }
 }
 
-function nilai_akhir(int $siswa, int $mapel, string $ta, int $sem, ?int $kelas = null): ?float
+function nilai_akhir(int $siswa, int $mapel, string $ta, int $sem, ?int $kelas = null, bool $filterKelas = true): ?float
 {
-    $s = avg_sumatif($siswa, $mapel, $ta, $sem, $kelas ?? (int) ctx()['kelas']);
+    $s = avg_sumatif($siswa, $mapel, $ta, $sem, $kelas ?? (int) ctx()['kelas'], $filterKelas);
     return $s === null ? null : round((float) $s, 1);
 }
 
@@ -586,7 +587,7 @@ function nilai_sebelumnya(int $siswa, int $mapel, string $ta, int $sem, ?int $ke
     }
     krsort($kunci);
     foreach ($kunci as [$pta, $psem]) {
-        $v = nilai_akhir($siswa, $mapel, $pta, $psem, $kelas);
+        $v = nilai_akhir($siswa, $mapel, $pta, $psem, $kelas, false);
         if ($v !== null) {
             return $v;
         }
